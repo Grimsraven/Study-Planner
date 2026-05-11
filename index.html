@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>2.0 Ultimate Student Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Georgia&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --accent: #4ade80;
+    --accent2: #86efac;
+    --bg: #0f0f0f;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --surface3: #272727;
+    --border: #2a2a2a;
+    --text: #e8e8e8;
+    --muted: #6b7280;
+    --muted2: #4b5563;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', 'Segoe UI', sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+  button { font-family: inherit; }
+  input { font-family: inherit; }
+
+  /* TOP BAR */
+  #topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 10px 20px; display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  #topbar .logo { font-size: 20px; }
+  #topbar .title { font-weight: 800; font-size: 14px; color: var(--text); }
+  #topbar .badge { font-size: 10px; background: var(--surface3); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; color: var(--muted); }
+  #topbar .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  #topbar .edited { font-size: 11px; color: var(--muted); }
+  #topbar .share-btn { padding: 3px 12px; background: var(--accent); border: none; border-radius: 5px; color: #000; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+  /* LAYOUT */
+  #app { display: flex; flex: 1; }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: 200px; background: var(--surface); border-right: 1px solid var(--border);
+    padding: 16px 0; flex-shrink: 0; position: sticky; top: 53px;
+    height: calc(100vh - 53px); overflow-y: auto;
+  }
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 9px 16px; background: transparent; border: none; cursor: pointer;
+    text-align: left; border-left: 3px solid transparent;
+    color: var(--muted); font-size: 13px; font-weight: 400; transition: all 0.15s;
+  }
+  .nav-btn.active { background: #1a2a1e; border-left-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .nav-btn:hover:not(.active) { background: var(--surface2); }
+  .nav-icon { font-size: 15px; }
+
+  /* MAIN */
+  #main { flex: 1; padding: 24px 28px; overflow-x: hidden; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* SECTION HEADER */
+  .section-header { color: var(--accent); font-family: 'Georgia', serif; font-size: 20px; font-weight: 700; margin: 0 0 16px; letter-spacing: -0.3px; }
+
+  /* TAG */
+  .tag { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; display: inline-block; }
+  .tag-Lab-Report { background: #3b1f6b; color: #c4b5fd; }
+  .tag-Essay { background: #1f3a6b; color: #93c5fd; }
+  .tag-Presentation { background: #6b3a1f; color: #fdba74; }
+  .tag-Group-Assignment { background: #1f6b3a; color: #86efac; }
+  .tag-Homework { background: #6b1f1f; color: #fca5a5; }
+  .tag-Quiz { background: #4b3d1f; color: #fde68a; }
+  .tag-Semester-Start { background: #1f3a6b; color: #93c5fd; }
+  .tag-School-Event { background: #3b1f6b; color: #c4b5fd; }
+  .tag-Deadline { background: #6b1f1f; color: #fca5a5; }
+  .tag-Group-Work { background: #1f6b3a; color: #86efac; }
+  .tag-Exams { background: #6b3a1f; color: #fdba74; }
+  .tag-Holiday { background: #4b3d1f; color: #fde68a; }
+
+  /* STATUS BADGE */
+  .status { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; display: inline-block; }
+  .status-Not-started { background: #27272a; color: #a1a1aa; }
+  .status-In-progress { background: #1c3a2e; color: #4ade80; }
+  .status-Done { background: #1a2e3a; color: #38bdf8; }
+  .status-Upcoming { background: #1c3a2e; color: #4ade80; }
+  .status-Completed { background: #1a2e3a; color: #38bdf8; }
+
+  /* FILTER BUTTONS */
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-btn {
+    padding: 5px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;
+    background: var(--surface2); color: var(--muted); border: 1px solid var(--border); font-weight: 400;
+  }
+  .filter-btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+
+  /* TABLE */
+  .data-table { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+  .data-table-header { display: grid; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted); font-weight: 600; }
+  .data-table-row { display: grid; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 12px; align-items: center; }
+  .data-table-row:last-child { border-bottom: none; }
+
+  /* CARD */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .card:hover { border-color: var(--accent); }
+
+  /* ── HOME ── */
+  #view-home .hero { text-align: center; padding: 32px 0 24px; }
+  #view-home .hero .icon { font-size: 48px; margin-bottom: 8px; }
+  #view-home .hero h1 { font-size: 32px; font-weight: 900; color: var(--text); margin: 0 0 8px; letter-spacing: -1px; }
+  #view-home .hero p { color: var(--muted); font-size: 15px; }
+  #view-home .hero .pills { display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+  #view-home .hero .pill { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 14px; font-size: 12px; color: var(--muted); }
+  #view-home .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  #view-home .feature-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 16px;
+    text-align: left; cursor: pointer; transition: border-color 0.2s, background 0.2s;
+  }
+  #view-home .feature-card:hover { border-color: var(--accent); background: #1a2a1e; }
+  #view-home .feature-card .fi { font-size: 28px; margin-bottom: 10px; }
+  #view-home .feature-card .ft { font-weight: 700; color: var(--text); font-size: 14px; margin-bottom: 4px; }
+  #view-home .feature-card .fd { color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+  /* ── TODO ── */
+  .todo-group { margin-bottom: 24px; }
+  .todo-group-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .todo-group-label { color: var(--accent); font-weight: 700; font-size: 13px; }
+  .todo-group-count { background: var(--surface3); border-radius: 10px; padding: 1px 7px; font-size: 11px; color: var(--muted); }
+  .todo-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 2px; }
+  .todo-item.done { background: #1a2a1e; }
+  .todo-checkbox { width: 16px; height: 16px; border-radius: 4px; border: 2px solid var(--border); background: transparent; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .todo-checkbox.checked { border-color: var(--accent); background: var(--accent); }
+  .todo-checkbox.checked::after { content: '✓'; color: #000; font-size: 10px; font-weight: 900; }
+  .todo-label { font-size: 13px; color: var(--text); }
+  .todo-item.done .todo-label { color: var(--muted); text-decoration: line-through; }
+  .todo-dot { width: 8px; height: 8px; border-radius: 50%; margin-left: auto; flex-shrink: 0; }
+
+  /* ── CALENDAR ── */
+  .cal-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .cal-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .cal-header .cal-title { font-weight: 700; color: var(--text); font-size: 15px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal-dow { padding: 8px 4px; text-align: center; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .cal-cell { min-height: 72px; padding: 4px 3px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .cal-cell:nth-child(7n) { border-right: none; }
+  .cal-day-num { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; margin-bottom: 3px; }
+  .cal-day-num.today { background: #ef4444; color: #fff; font-weight: 700; }
+  .cal-day-num.other-month { color: var(--muted); }
+  .cal-ev { background: var(--surface3); border-radius: 3px; padding: 2px 4px; margin-bottom: 2px; font-size: 9px; color: var(--text); }
+  .cal-ev-title { font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+  /* ── COURSES ── */
+  .courses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .course-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; cursor: pointer; transition: border-color 0.15s; }
+  .course-card:hover { border-color: var(--accent); }
+  .course-emoji { font-size: 36px; margin-bottom: 10px; text-align: center; }
+  .course-name-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .course-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .course-pct { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .progress-bar-bg { background: var(--surface3); border-radius: 4px; height: 4px; }
+  .progress-bar-fill { height: 4px; border-radius: 4px; }
+  .course-add { background: var(--surface); border: 1px dashed var(--border); border-radius: 12px; padding: 16px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; cursor: pointer; }
+
+  /* ASSIGNMENTS */
+  .assign-grid { grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr; }
+
+  /* EVENTS */
+  .events-grid { grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr 2fr; }
+
+  /* SCHEDULE */
+  .sched-grid { grid-template-columns: 1fr 1.5fr 1fr 1fr 1fr 1.5fr; }
+  .cat-Break { background: #27272a; color: #a1a1aa; }
+  .cat-School { background: #1f3a6b; color: #93c5fd; }
+  .cat-Study-Time { background: #3b1f6b; color: #c4b5fd; }
+
+  /* FOCUS */
+  #view-focus .focus-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .focus-sub { color: var(--accent); font-family: 'Georgia', serif; font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+  .pomodoro-card {
+    background: radial-gradient(circle at 30% 40%, #1a3a1a 0%, #0a0f0a 100%);
+    border: 1px solid var(--border); border-radius: 16px; padding: 32px; text-align: center;
+  }
+  .pom-modes { display: flex; gap: 8px; justify-content: center; margin-bottom: 28px; }
+  .pom-mode-btn {
+    padding: 5px 12px; border-radius: 20px; font-size: 11px; cursor: pointer;
+    background: transparent; color: var(--text); border: 1px solid transparent;
+  }
+  .pom-mode-btn.active { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.3); }
+  .pom-time { font-size: 64px; font-weight: 900; color: var(--text); letter-spacing: 2px; margin-bottom: 28px; font-family: monospace; }
+  .pom-controls { display: flex; gap: 12px; justify-content: center; }
+  .pom-start { padding: 10px 32px; border-radius: 24px; font-size: 14px; font-weight: 700; background: #fff; color: #000; border: none; cursor: pointer; }
+  .pom-reset { padding: 10px 16px; border-radius: 24px; font-size: 14px; background: transparent; color: var(--text); border: 1px solid var(--border); cursor: pointer; }
+  .brain-dump-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .dump-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+  .dump-bullet { color: var(--accent); margin-top: 2px; flex-shrink: 0; }
+  .dump-text { font-size: 13px; color: var(--text); line-height: 1.5; flex: 1; }
+  .dump-del { margin-left: auto; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 12px; flex-shrink: 0; }
+  .dump-input-row { display: flex; gap: 8px; margin-top: 12px; }
+  .dump-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; color: var(--text); font-size: 13px; outline: none; }
+  .dump-add { padding: 7px 14px; background: var(--accent); border: none; border-radius: 8px; color: #000; font-weight: 700; cursor: pointer; font-size: 16px; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .stat-card { background: var(--surface2); border-radius: 8px; padding: 10px 8px; text-align: center; }
+  .stat-val { font-size: 18px; font-weight: 700; color: var(--accent); }
+  .stat-key { font-size: 10px; color: var(--muted); }
+
+  /* HABITS */
+  .habits-scroll { overflow-x: auto; }
+  .habits-cards { display: flex; gap: 10px; min-width: fit-content; margin-bottom: 20px; }
+  .habit-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; width: 140px; flex-shrink: 0; }
+  .habit-day { font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 8px; }
+  .habit-item { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; cursor: pointer; }
+  .habit-check { width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid var(--border); background: transparent; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .habit-check.checked { border-color: var(--accent); background: var(--accent); }
+  .habit-check.checked::after { content: '✓'; color: #000; font-size: 8px; font-weight: 900; }
+  .habit-label { font-size: 10px; color: var(--muted); line-height: 1.3; }
+  .habit-check.checked ~ .habit-label { color: var(--text); }
+  .habit-pct { margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .habit-bar-bg { background: var(--surface3); border-radius: 4px; height: 3px; margin-top: 3px; }
+  .habit-bar-fill { background: var(--accent); height: 3px; border-radius: 4px; }
+  .chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .chart-label { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+
+  /* READING */
+  .reading-section-label { font-size: 12px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+  .book-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; cursor: pointer; transition: border-color 0.15s; }
+  .book-card:hover { border-color: var(--accent); }
+  .book-cover { font-size: 48px; text-align: center; margin-bottom: 10px; line-height: 1.2; }
+  .book-title { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; line-height: 1.3; }
+  .book-author { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .book-tag { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+  .book-tag-Productivity { background: #1c3a2e; color: #4ade80; }
+  .book-tag-Study { background: #1f3a6b; color: #93c5fd; }
+  .book-tag-Mindfulness { background: #3b1f6b; color: #c4b5fd; }
+  .book-add { background: var(--surface); border: 1px dashed var(--border); border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; cursor: pointer; min-height: 80px; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <span class="logo">🎓</span>
+  <span class="title">2.0 Ultimate Student Planner</span>
+  <span class="badge">Private</span>
+  <div class="right">
+    <span class="edited">Edited just now</span>
+    <button class="share-btn">Share</button>
+  </div>
+</div>
+
+<div id="app">
+  <!-- SIDEBAR -->
+  <nav id="sidebar">
+    <button class="nav-btn active" data-tab="home"><span class="nav-icon">🏠</span><span>Home</span></button>
+    <button class="nav-btn" data-tab="todo"><span class="nav-icon">✅</span><span>To-Do</span></button>
+    <button class="nav-btn" data-tab="calendar"><span class="nav-icon">📅</span><span>Calendar</span></button>
+    <button class="nav-btn" data-tab="courses"><span class="nav-icon">🎓</span><span>Courses</span></button>
+    <button class="nav-btn" data-tab="assignments"><span class="nav-icon">📝</span><span>Assignments</span></button>
+    <button class="nav-btn" data-tab="events"><span class="nav-icon">📌</span><span>Events</span></button>
+    <button class="nav-btn" data-tab="schedule"><span class="nav-icon">🕐</span><span>Schedule</span></button>
+    <button class="nav-btn" data-tab="focus"><span class="nav-icon">🍅</span><span>Focus</span></button>
+    <button class="nav-btn" data-tab="habits"><span class="nav-icon">💪</span><span>Habits</span></button>
+    <button class="nav-btn" data-tab="reading"><span class="nav-icon">📖</span><span>Reading</span></button>
+  </nav>
+
+  <!-- MAIN -->
+  <main id="main">
+
+    <!-- ── HOME ── -->
+    <section id="view-home" class="view active">
+      <div class="hero">
+        <div class="icon">🎓</div>
+        <h1>Ultimate Student Planner</h1>
+        <p>Your all-in-one academic command center</p>
+        <div class="pills">
+          <span class="pill">Windows/Mac</span>
+          <span class="pill">iOS/Android</span>
+          <span class="pill">Auto Sync</span>
+        </div>
+      </div>
+      <div class="features" id="home-features"></div>
+    </section>
+
+    <!-- ── TO-DO ── -->
+    <section id="view-todo" class="view">
+      <h2 class="section-header">To-Do List</h2>
+      <div id="todo-list"></div>
+    </section>
+
+    <!-- ── CALENDAR ── -->
+    <section id="view-calendar" class="view">
+      <h2 class="section-header">Calendar</h2>
+      <div class="cal-wrap">
+        <div class="cal-header">
+          <span class="cal-title">August 2025</span>
+          <span style="color:var(--muted);font-size:12px">‹ Today ›</span>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+    </section>
+
+    <!-- ── COURSES ── -->
+    <section id="view-courses" class="view">
+      <h2 class="section-header">Course Manager</h2>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:20px">✨ Add your subjects here to organize each class like a pro.</p>
+      <div class="courses-grid" id="courses-grid"></div>
+    </section>
+
+    <!-- ── ASSIGNMENTS ── -->
+    <section id="view-assignments" class="view">
+      <h2 class="section-header">Assignments</h2>
+      <div class="filter-bar" id="assign-filters"></div>
+      <div class="data-table">
+        <div class="data-table-header assign-grid">
+          <span>Assignment Title</span><span>Course</span><span>Due Date</span><span>Type</span><span>Status</span><span>Time Left</span>
+        </div>
+        <div id="assign-rows"></div>
+      </div>
+      <div class="data-table">
+        <div style="display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border)">
+          <button class="filter-btn">This Week</button>
+          <button class="filter-btn">This Month</button>
+        </div>
+        <div style="padding:14px;color:var(--muted);font-size:12px;text-align:center">Calendar view — Jul–Aug 2025 · Upcoming deadlines shown above</div>
+      </div>
+    </section>
+
+    <!-- ── EVENTS ── -->
+    <section id="view-events" class="view">
+      <h2 class="section-header">Events Overview</h2>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:16px">✨ Stay on top of all important deadlines, presentations, group work, and events throughout the semester.</p>
+      <div style="margin-bottom:12px;color:var(--accent);font-weight:700;font-size:14px">Upcoming Events</div>
+      <div class="data-table">
+        <div class="data-table-header events-grid">
+          <span>Event Name</span><span>Date</span><span>Type</span><span>Course</span><span>Status</span><span>Notes</span>
+        </div>
+        <div id="events-rows"></div>
+      </div>
+    </section>
+
+    <!-- ── SCHEDULE ── -->
+    <section id="view-schedule" class="view">
+      <h2 class="section-header">Daily Schedule</h2>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:16px">📌 Plan out your day hour by hour so you always know what to do and when.</p>
+      <div class="filter-bar" id="sched-filters"></div>
+      <div class="data-table">
+        <div class="data-table-header sched-grid">
+          <span>Block</span><span>Activity</span><span>Category</span><span>Location</span><span>Energy</span><span>Notes</span>
+        </div>
+        <div id="sched-rows"></div>
+      </div>
+    </section>
+
+    <!-- ── FOCUS ── -->
+    <section id="view-focus" class="view">
+      <div class="focus-layout">
+        <div>
+          <div class="focus-sub">Pomodoro Timer</div>
+          <div class="pomodoro-card">
+            <div class="pom-modes" id="pom-modes"></div>
+            <div class="pom-time" id="pom-display">25:00</div>
+            <div class="pom-controls">
+              <button class="pom-start" id="pom-start-btn">Start</button>
+              <button class="pom-reset" id="pom-reset-btn">↺</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="focus-sub">Brain Dump</div>
+          <div class="brain-dump-card">
+            <div id="dump-list"></div>
+            <div class="dump-input-row">
+              <input id="dump-input" class="dump-input" placeholder="Add a thought…" />
+              <button class="dump-add" id="dump-add-btn">+</button>
+            </div>
+          </div>
+          <div style="margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Today's Stats</div>
+            <div class="stats-grid">
+              <div class="stat-card"><div class="stat-val" id="stat-sessions">0</div><div class="stat-key">Sessions</div></div>
+              <div class="stat-card"><div class="stat-val" id="stat-minutes">0</div><div class="stat-key">Focus Min</div></div>
+              <div class="stat-card"><div class="stat-val">0 days</div><div class="stat-key">Streak</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── HABITS ── -->
+    <section id="view-habits" class="view">
+      <h2 class="section-header">Habit Tracker</h2>
+      <div class="habits-scroll">
+        <div class="habits-cards" id="habits-cards"></div>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-label">📊 Completion Chart</div>
+        <svg id="habits-chart" width="100%" height="120" style="display:block"></svg>
+      </div>
+    </section>
+
+    <!-- ── READING ── -->
+    <section id="view-reading" class="view">
+      <h2 class="section-header">Reading Tracker</h2>
+      <div class="filter-bar" id="reading-filters"></div>
+      <div id="reading-content"></div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const COURSES = [
+  { name: "Biology", emoji: "🧬", progress: 50, color: "#1f6b3a" },
+  { name: "Marketing", emoji: "📢", progress: 0, color: "#6b3a1f" },
+  { name: "English Literature", emoji: "📚", progress: 0, color: "#1f3a6b" },
+  { name: "Law", emoji: "⚖️", progress: 0, color: "#3b1f6b" },
+  { name: "Computer Science", emoji: "💻", progress: 100, color: "#1a2e3a" },
+  { name: "Economics", emoji: "💰", progress: 100, color: "#4b3d1f" },
+  { name: "Math", emoji: "📐", progress: 50, color: "#6b1f1f" },
+  { name: "History", emoji: "🏛️", progress: 30, color: "#2a1f4b" },
+];
+
+const ASSIGNMENTS = [
+  { title: "Biology Lab Report – Cell Structure", course: "Biology", due: "Jul 31, 2025", type: "Lab Report", status: "Not started", time: "3 days 17 hours" },
+  { title: "English Essay – Shakespeare Analysis", course: "English Literature", due: "Aug 1, 2025", type: "Essay", status: "In progress", time: "4 days 17 hours" },
+  { title: "History Presentation – Cold War", course: "History", due: "Aug 3, 2025", type: "Presentation", status: "Not started", time: "6 days 17 hours" },
+  { title: "Group Project – Product Launch Strategy", course: "Marketing", due: "Aug 6, 2025", type: "Group Assignment", status: "Not started", time: "1 week 2 days" },
+  { title: "Case Brief – Brown v. Board of Education", course: "Law", due: "Aug 8, 2025", type: "Homework", status: "Not started", time: "1 week 4 days" },
+  { title: "Midterm Prep – Calculus Practice Set", course: "Math", due: "Aug 10, 2025", type: "Quiz", status: "In progress", time: "1 week 6 days" },
+];
+
+const EVENTS = [
+  { name: "Start of Semester", date: "August 12, 2025", type: "Semester Start", course: "", status: "Upcoming", notes: "First official class day of the semester" },
+  { name: "Orientation Day", date: "August 13, 2025", type: "School Event", course: "", status: "Upcoming", notes: "Info sessions, campus tour, student resources" },
+  { name: "Course Registration Deadline", date: "August 15, 2025", type: "Deadline", course: "", status: "Upcoming", notes: "Last day to register or drop classes without penalty" },
+  { name: "Group Brainstorm – Econ", date: "August 22, 2025", type: "Group Work", course: "Economics", status: "Upcoming", notes: "Initial team meetup to plan group project" },
+  { name: "Midterm Week", date: "October 14, 2025", type: "Exams", course: "", status: "Upcoming", notes: "Exams & intense study sessions across all courses" },
+  { name: "Career Fair", date: "November 6, 2025", type: "School Event", course: "", status: "Upcoming", notes: "Meet companies, internships, and resume feedback" },
+  { name: "Study Break", date: "November 24, 2025", type: "Holiday", course: "", status: "Upcoming", notes: "No classes – recharge before finals" },
+  { name: "Thesis Proposal Deadline", date: "December 2, 2025", type: "Deadline", course: "Law", status: "Upcoming", notes: "Submit thesis proposal to course supervisor" },
+];
+
+const DAILY_SCHEDULE = [
+  { time: "7:00–8:00", activity: "Morning routine 🌅", category: "Break", location: "Home", energy: "Low", notes: "Shower, breakfast etc." },
+  { time: "8:00–10:00", activity: "Class: Math 📐", category: "School", location: "Campus", energy: "High", notes: "Focus on new chapter" },
+  { time: "10:00–11:00", activity: "Break ☕", category: "School", location: "Campus", energy: "Medium", notes: "Take a short walk" },
+  { time: "11:00–12:00", activity: "Study: History 📖", category: "School", location: "Campus", energy: "High", notes: "Outline key points for essay draft" },
+  { time: "12:00–13:00", activity: "Lunch + rest 🍱", category: "Break", location: "Park", energy: "Medium", notes: "" },
+  { time: "13:00–15:00", activity: "Class: Chemistry ⚗️", category: "Study Time", location: "Campus", energy: "High", notes: "Complete lab sheet & prep tomorrow" },
+  { time: "15:00–16:00", activity: "Self Study Block 📝", category: "Study Time", location: "Library", energy: "Medium", notes: "Quiz prep" },
+  { time: "16:00–17:00", activity: "Chill / Hobby 🎮", category: "Break", location: "Home", energy: "Low", notes: "Free time" },
+  { time: "17:00–18:00", activity: "Gym or walk 🏃", category: "Break", location: "Gym", energy: "Medium", notes: "Move & reset" },
+  { time: "18:00–19:00", activity: "Dinner 🍽️", category: "Break", location: "Home", energy: "Low", notes: "Family/solo time" },
+  { time: "19:00–21:00", activity: "Revision or Projects 💻", category: "Study Time", location: "Home", energy: "Medium", notes: "Assignments / deep work" },
+  { time: "21:00–22:00", activity: "Relax / Journal 📔", category: "Break", location: "Home", energy: "Low", notes: "Reflect & wind down" },
+];
+
+const HABITS_DATA = [
+  { day: "July 20", habits: ["Wake before 7A", "Read for 20 min", "Drink 2L water", "Move your body", "Review notes"], done: [false, true, true, true, true], pct: 67 },
+  { day: "July 21", habits: ["Wake before 7A", "Read for 20 min", "Drink 2L water", "Move your body", "Review notes"], done: [true, true, true, true, true], pct: 83 },
+  { day: "July 22", habits: ["Wake before 7A", "Read for 20 min", "Drink 2L water", "Move your body", "Review notes"], done: [true, true, true, true, true], pct: 83 },
+  { day: "July 23", habits: ["Wake before 7A", "Read for 20 min", "Drink 2L water", "Move your body", "Review notes"], done: [true, true, true, true, true], pct: 100 },
+  { day: "July 24", habits: ["Wake before 7A", "Read for 20 min", "Drink 2L water", "Move your body", "Review notes"], done: [false, true, true, true, true], pct: 67 },
+  { day: "July 25", habits: ["Wake before 7A", "Read for 20 min", "Drink 2L water", "Move your body", "Review notes"], done: [true, true, true, true, true], pct: 100 },
+  { day: "July 26", habits: ["Wake before 7A", "Read for 20 min", "Drink 2L water", "Move your body", "Review notes"], done: [true, true, true, false, true], pct: 83 },
+];
+
+const BOOKS = [
+  { title: "Atomic Habits", author: "James Clear", tag: "Productivity", status: "Reading", cover: "📗" },
+  { title: "Make It Stick", author: "Peter C. Brown", tag: "Study", status: "Reading", cover: "📘" },
+  { title: "The Power of Now", author: "Eckhart Tolle", tag: "Mindfulness", status: "Reading", cover: "📙" },
+  { title: "The 7 Habits of Highly Effective People", author: "Stephen R. Covey", tag: "Productivity", status: "Want", cover: "📕" },
+  { title: "Deep Work", author: "Cal Newport", tag: "Productivity", status: "Want", cover: "📒" },
+];
+
+const TODOS = {
+  Daily: ["Wake up before 7:00AM", "Quick Morning Routine", "Review Today's Plan", "Pack Bag", "Go to Class", "Study Session (1h)", "Plan Tomorrow", "Sleep by 11:00PM"],
+  Weekly: ["Plan 2 study blocks for Math", "Finish History reading (Chapter 4–6)", "Organize Biology notes", "Submit group project draft"],
+  Monthly: ["Submit final essays & big projects", "Plan exam study timeline", "Clean up digital notes & folders"],
+};
+
+const CAL_EVENTS = {
+  "2025-08-01": [{ title: "Biology...", course: "Biology", type: "Lab Report", status: "Not started" }, { title: "English...", course: "English Liter.", type: "Essay", status: "In progress" }],
+  "2025-08-03": [{ title: "History...", course: "History", type: "Presentation", status: "Not started" }],
+  "2025-08-06": [{ title: "Group Pr...", course: "Marketing", type: "Group Assignment", status: "Not started" }],
+  "2025-08-08": [{ title: "Case Bri...", course: "Law", type: "Homework", status: "Not started" }],
+  "2025-08-10": [{ title: "Midterm...", course: "Math", type: "Quiz", status: "In progress" }],
+};
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function tagHTML(label) {
+  const cls = 'tag tag-' + label.replace(/ /g, '-');
+  return `<span class="${cls}">${label}</span>`;
+}
+function statusHTML(label) {
+  const cls = 'status status-' + label.replace(/ /g, '-');
+  return `<span class="${cls}">● ${label}</span>`;
+}
+
+// ── NAV ───────────────────────────────────────────────────────────────────────
+const navBtns = document.querySelectorAll('.nav-btn');
+navBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    navBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── HOME ──────────────────────────────────────────────────────────────────────
+const features = [
+  { id: "todo", icon: "✅", title: "Plan Everything", desc: "Organize your tasks and deadlines without the chaos." },
+  { id: "courses", icon: "🎓", title: "Control Your Classes", desc: "Stay on top of every class without feeling overwhelmed." },
+  { id: "assignments", icon: "📝", title: "Never Miss A Deadline", desc: "Never forget a deadline again and stay ahead." },
+  { id: "events", icon: "📌", title: "Stay Ahead", desc: "Stop getting caught off guard and stay ahead." },
+  { id: "schedule", icon: "🕐", title: "Own Your Day", desc: "Plan your day hour by hour so you never fall behind." },
+  { id: "focus", icon: "🍅", title: "Finally Stay Focused", desc: "Lock in instantly and finally get real work done." },
+  { id: "habits", icon: "💪", title: "Build Discipline Daily", desc: "Build discipline and see real progress every day." },
+  { id: "reading", icon: "📖", title: "Read Smarter", desc: "Track your books and see your progress clearly." },
+];
+const hf = document.getElementById('home-features');
+features.forEach(f => {
+  const btn = document.createElement('button');
+  btn.className = 'feature-card';
+  btn.innerHTML = `<div class="fi">${f.icon}</div><div class="ft">${f.title}</div><div class="fd">${f.desc}</div>`;
+  btn.addEventListener('click', () => {
+    navBtns.forEach(b => { b.classList.toggle('active', b.dataset.tab === f.id); });
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + f.id).classList.add('active');
+  });
+  hf.appendChild(btn);
+});
+
+// ── TO-DO ─────────────────────────────────────────────────────────────────────
+const todoChecked = {};
+const dotColors = { Daily: '#4ade80', Weekly: '#fb923c', Monthly: '#a78bfa' };
+const todoList = document.getElementById('todo-list');
+Object.entries(TODOS).forEach(([group, items]) => {
+  const groupEl = document.createElement('div');
+  groupEl.className = 'todo-group';
+  groupEl.innerHTML = `<div class="todo-group-header"><span class="todo-group-label">▼ ${group}</span><span class="todo-group-count">${items.length}</span></div>`;
+  items.forEach((item, i) => {
+    const key = `${group}-${i}`;
+    const row = document.createElement('div');
+    row.className = 'todo-item';
+    row.innerHTML = `<div class="todo-checkbox" id="cb-${key}"></div><span class="todo-label">${item}</span><div class="todo-dot" style="background:${dotColors[group]}"></div>`;
+    row.addEventListener('click', () => {
+      todoChecked[key] = !todoChecked[key];
+      const cb = document.getElementById('cb-' + key);
+      cb.classList.toggle('checked', todoChecked[key]);
+      row.classList.toggle('done', todoChecked[key]);
+    });
+    groupEl.appendChild(row);
+  });
+  todoList.appendChild(groupEl);
+});
+
+// ── CALENDAR ──────────────────────────────────────────────────────────────────
+const calGrid = document.getElementById('cal-grid');
+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d => {
+  const el = document.createElement('div');
+  el.className = 'cal-dow';
+  el.textContent = d;
+  calGrid.appendChild(el);
+});
+const weeks = [
+  [null, 28, 29, 30, 31, "Aug 1", 2],
+  [3, 4, 5, 6, 7, 8, 9],
+  [10, 11, 12, 13, 14, 15, 16],
+  [17, 18, 19, 20, 21, 22, 23],
+  [24, 25, 26, 27, 28, 29, 30],
+  [31, "Sep 1", 2, 3, 4, 5, 6],
+];
+function getCalKey(day) {
+  if (day === "Aug 1" || day === 1) return "2025-08-01";
+  if (day === 3) return "2025-08-03";
+  if (day === 6) return "2025-08-06";
+  if (day === 8) return "2025-08-08";
+  if (day === 10) return "2025-08-10";
+  return null;
+}
+weeks.forEach(week => {
+  week.forEach(day => {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell';
+    if (day !== null) {
+      const isToday = day === 27;
+      const isOther = typeof day === 'string';
+      const displayNum = isOther ? day.replace('Aug ', '').replace('Sep ', '') : day;
+      const key = getCalKey(day);
+      const evs = key ? CAL_EVENTS[key] : null;
+      let inner = `<div class="cal-day-num${isToday ? ' today' : isOther ? ' other-month' : ''}">${displayNum}</div>`;
+      if (evs) {
+        evs.slice(0, 2).forEach(ev => {
+          inner += `<div class="cal-ev"><div class="cal-ev-title">${ev.title}</div>${tagHTML(ev.type)}</div>`;
+        });
+      }
+      cell.innerHTML = inner;
+    }
+    calGrid.appendChild(cell);
+  });
+});
+
+// ── COURSES ──────────────────────────────────────────────────────────────────
+const coursesGrid = document.getElementById('courses-grid');
+COURSES.forEach(c => {
+  const card = document.createElement('div');
+  card.className = 'course-card';
+  const fillColor = c.progress === 100 ? '#4ade80' : '#fb923c';
+  card.innerHTML = `
+    <div class="course-emoji">${c.emoji}</div>
+    <div class="course-name-row"><span style="font-size:11px;color:var(--muted)">🎓</span><span class="course-name">${c.name}</span></div>
+    <div class="course-pct">${c.progress.toFixed(2)}%</div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${c.progress}%;background:${fillColor}"></div></div>
+  `;
+  coursesGrid.appendChild(card);
+});
+const addCourse = document.createElement('div');
+addCourse.className = 'course-add';
+addCourse.textContent = '+ New page';
+coursesGrid.appendChild(addCourse);
+
+// ── ASSIGNMENTS ──────────────────────────────────────────────────────────────
+const assignFilters = document.getElementById('assign-filters');
+['Current', 'By Course', 'By Type', 'Completed'].forEach((f, idx) => {
+  const btn = document.createElement('button');
+  btn.className = 'filter-btn' + (idx === 0 ? ' active' : '');
+  btn.textContent = f;
+  btn.addEventListener('click', () => {
+    assignFilters.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+  assignFilters.appendChild(btn);
+});
+const assignRows = document.getElementById('assign-rows');
+ASSIGNMENTS.forEach(a => {
+  const row = document.createElement('div');
+  row.className = 'data-table-row assign-grid';
+  row.innerHTML = `
+    <span style="color:var(--text);font-weight:500">✏️ ${a.title}</span>
+    <span style="color:var(--muted)">🎓 ${a.course}</span>
+    <span style="color:var(--muted)">${a.due}</span>
+    ${tagHTML(a.type)}
+    ${statusHTML(a.status)}
+    <span style="color:#4ade80;font-size:11px">⏱ ${a.time}</span>
+  `;
+  assignRows.appendChild(row);
+});
+
+// ── EVENTS ────────────────────────────────────────────────────────────────────
+const eventsRows = document.getElementById('events-rows');
+EVENTS.forEach(e => {
+  const row = document.createElement('div');
+  row.className = 'data-table-row events-grid';
+  row.innerHTML = `
+    <span style="color:var(--text);font-weight:500">📌 ${e.name}</span>
+    <span style="color:var(--muted);font-size:11px">${e.date}</span>
+    ${tagHTML(e.type)}
+    <span style="color:var(--muted);font-size:11px">🎓 ${e.course}</span>
+    ${statusHTML(e.status)}
+    <span style="color:var(--muted);font-size:11px">${e.notes}</span>
+  `;
+  eventsRows.appendChild(row);
+});
+
+// ── SCHEDULE ─────────────────────────────────────────────────────────────────
+let schedFilter = 'Overview';
+const schedFilters = document.getElementById('sched-filters');
+['Overview', 'School', 'Study Time', 'Break'].forEach(t => {
+  const btn = document.createElement('button');
+  btn.className = 'filter-btn' + (t === 'Overview' ? ' active' : '');
+  btn.textContent = t;
+  btn.addEventListener('click', () => {
+    schedFilter = t;
+    schedFilters.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderSchedule();
+  });
+  schedFilters.appendChild(btn);
+});
+function renderSchedule() {
+  const rows = document.getElementById('sched-rows');
+  rows.innerHTML = '';
+  const filtered = schedFilter === 'Overview' ? DAILY_SCHEDULE : DAILY_SCHEDULE.filter(d => d.category === schedFilter);
+  filtered.forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'data-table-row sched-grid';
+    const catCls = 'tag cat-' + r.category.replace(/ /g, '-');
+    const energyColor = r.energy === 'High' ? '#4ade80' : r.energy === 'Medium' ? '#fb923c' : 'var(--muted)';
+    row.innerHTML = `
+      <span style="color:var(--muted);font-size:11px;font-family:monospace">${r.time}</span>
+      <span style="color:var(--text);font-weight:500;font-size:12px">${r.activity}</span>
+      <span class="${catCls}" style="padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;display:inline-block">${r.category}</span>
+      <span style="padding:2px 7px;border-radius:4px;font-size:11px;background:var(--surface3);color:var(--muted);display:inline-block">${r.location}</span>
+      <span style="color:${energyColor};font-size:11px;font-weight:600">${r.energy}</span>
+      <span style="color:var(--muted);font-size:11px">${r.notes}</span>
+    `;
+    rows.appendChild(row);
+  });
+}
+renderSchedule();
+
+// ── FOCUS (Pomodoro) ──────────────────────────────────────────────────────────
+const MODES = { Pomodoro: 25 * 60, 'Short Break': 5 * 60, 'Long Break': 15 * 60 };
+let pomMode = 'Pomodoro', pomSecs = 25 * 60, pomRunning = false, pomInterval = null;
+let pomSessions = 0, pomFocusMin = 0;
+
+const pomDisplay = document.getElementById('pom-display');
+const pomStartBtn = document.getElementById('pom-start-btn');
+const pomResetBtn = document.getElementById('pom-reset-btn');
+const pomModesEl = document.getElementById('pom-modes');
+
+function fmt(s) { return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+function updatePomDisplay() { pomDisplay.textContent = fmt(pomSecs); }
+
+Object.keys(MODES).forEach(m => {
+  const btn = document.createElement('button');
+  btn.className = 'pom-mode-btn' + (m === 'Pomodoro' ? ' active' : '');
+  btn.textContent = m;
+  btn.addEventListener('click', () => {
+    pomMode = m; pomSecs = MODES[m]; pomRunning = false;
+    clearInterval(pomInterval);
+    pomModesEl.querySelectorAll('.pom-mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    pomStartBtn.textContent = 'Start';
+    updatePomDisplay();
+  });
+  pomModesEl.appendChild(btn);
+});
+
+pomStartBtn.addEventListener('click', () => {
+  pomRunning = !pomRunning;
+  pomStartBtn.textContent = pomRunning ? 'Pause' : 'Start';
+  if (pomRunning) {
+    pomInterval = setInterval(() => {
+      if (pomSecs > 0) {
+        pomSecs--;
+        if (pomMode === 'Pomodoro') pomFocusMin = Math.floor((MODES.Pomodoro - pomSecs) / 60);
+        updatePomDisplay();
+        document.getElementById('stat-minutes').textContent = pomFocusMin;
+      } else {
+        clearInterval(pomInterval);
+        pomRunning = false;
+        pomStartBtn.textContent = 'Start';
+        if (pomMode === 'Pomodoro') { pomSessions++; document.getElementById('stat-sessions').textContent = pomSessions; }
+      }
+    }, 1000);
+  } else clearInterval(pomInterval);
+});
+
+pomResetBtn.addEventListener('click', () => {
+  clearInterval(pomInterval);
+  pomRunning = false;
+  pomSecs = MODES[pomMode];
+  pomStartBtn.textContent = 'Start';
+  updatePomDisplay();
+});
+
+// Brain Dump
+let dumps = [
+  "Revise Chapter 7 for Biology — quiz coming up Wednesday",
+  "Start brainstorming for History paper (due next week)",
+  "Begin Math assignment by Tuesday — it's due Friday",
+];
+function renderDumps() {
+  const list = document.getElementById('dump-list');
+  list.innerHTML = '';
+  dumps.forEach((d, i) => {
+    const row = document.createElement('div');
+    row.className = 'dump-item';
+    row.innerHTML = `<span class="dump-bullet">•</span><span class="dump-text">${d}</span><button class="dump-del" data-i="${i}">✕</button>`;
+    row.querySelector('.dump-del').addEventListener('click', () => { dumps.splice(i, 1); renderDumps(); });
+    list.appendChild(row);
+  });
+}
+renderDumps();
+const dumpInput = document.getElementById('dump-input');
+document.getElementById('dump-add-btn').addEventListener('click', () => {
+  if (dumpInput.value.trim()) { dumps.push(dumpInput.value.trim()); dumpInput.value = ''; renderDumps(); }
+});
+dumpInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && dumpInput.value.trim()) { dumps.push(dumpInput.value.trim()); dumpInput.value = ''; renderDumps(); }
+});
+
+// ── HABITS ────────────────────────────────────────────────────────────────────
+let habitsData = HABITS_DATA.map(d => ({ ...d, done: [...d.done] }));
+function renderHabits() {
+  const cards = document.getElementById('habits-cards');
+  cards.innerHTML = '';
+  habitsData.forEach((d, di) => {
+    const card = document.createElement('div');
+    card.className = 'habit-card';
+    let habitHTML = `<div class="habit-day">${d.day}</div>`;
+    d.habits.forEach((h, hi) => {
+      habitHTML += `
+        <div class="habit-item" data-di="${di}" data-hi="${hi}">
+          <div class="habit-check${d.done[hi] ? ' checked' : ''}"></div>
+          <span class="habit-label" style="color:${d.done[hi] ? 'var(--text)' : 'var(--muted)'}">${h}</span>
+        </div>`;
+    });
+    habitHTML += `<div class="habit-pct">${d.pct}%<div class="habit-bar-bg"><div class="habit-bar-fill" style="width:${d.pct}%"></div></div></div>`;
+    card.innerHTML = habitHTML;
+    card.querySelectorAll('.habit-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const di2 = +item.dataset.di, hi2 = +item.dataset.hi;
+        habitsData[di2].done[hi2] = !habitsData[di2].done[hi2];
+        const pct = Math.round(habitsData[di2].done.filter(Boolean).length / habitsData[di2].done.length * 100);
+        habitsData[di2].pct = pct;
+        renderHabits();
+        renderHabitsChart();
+      });
+    });
+    cards.appendChild(card);
+  });
+}
+function renderHabitsChart() {
+  const svg = document.getElementById('habits-chart');
+  const W = habitsData.length * 80;
+  const H = 100;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H + 20}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  let lines = '';
+  [0, 25, 50, 75, 100].forEach(pct => {
+    const y = H - (pct / 100) * H;
+    lines += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#2a2a2a" stroke-width="0.5"/>`;
+    lines += `<text x="2" y="${y - 2}" fill="#6b7280" font-size="8">${pct}%</text>`;
+  });
+  const pts = habitsData.map((d, i) => `${i * 80 + 40},${H - (d.pct / 100) * H}`).join(' ');
+  let circles = '';
+  habitsData.forEach((d, i) => {
+    const cx = i * 80 + 40, cy = H - (d.pct / 100) * H;
+    circles += `<circle cx="${cx}" cy="${cy}" r="4" fill="#4ade80"/>`;
+    circles += `<text x="${cx}" y="${cy - 8}" fill="#e8e8e8" font-size="9" text-anchor="middle">${d.pct}%</text>`;
+  });
+  svg.innerHTML = lines + `<polyline fill="none" stroke="#4ade80" stroke-width="2" points="${pts}"/>` + circles;
+}
+renderHabits();
+renderHabitsChart();
+
+// ── READING ───────────────────────────────────────────────────────────────────
+let readFilter = 'All Books';
+const readingFilters = document.getElementById('reading-filters');
+['All Books', 'Topics', 'Finished', 'Overview'].forEach(f => {
+  const btn = document.createElement('button');
+  btn.className = 'filter-btn' + (f === 'All Books' ? ' active' : '');
+  btn.textContent = f;
+  btn.addEventListener('click', () => {
+    readFilter = f;
+    readingFilters.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderReading();
+  });
+  readingFilters.appendChild(btn);
+});
+function renderReading() {
+  const content = document.getElementById('reading-content');
+  content.innerHTML = '';
+  [['Reading', BOOKS.filter(b => b.status === 'Reading'), '#4ade80'],
+   ['Want', BOOKS.filter(b => b.status === 'Want'), '#fb923c']].forEach(([label, books, color]) => {
+    const section = document.createElement('div');
+    section.style.marginBottom = '24px';
+    section.innerHTML = `<div class="reading-section-label" style="color:${color}">▼ ${label}</div>`;
+    const grid = document.createElement('div');
+    grid.className = 'books-grid';
+    books.forEach(b => {
+      const card = document.createElement('div');
+      card.className = 'book-card';
+      card.innerHTML = `
+        <div class="book-cover">${b.cover}</div>
+        <div class="book-title">${b.title}</div>
+        <div class="book-author">${b.author}</div>
+        <span class="book-tag book-tag-${b.tag}">${b.tag}</span>
+      `;
+      grid.appendChild(card);
+    });
+    const addBtn = document.createElement('div');
+    addBtn.className = 'book-add';
+    addBtn.textContent = '+ New page';
+    grid.appendChild(addBtn);
+    section.appendChild(grid);
+    content.appendChild(section);
+  });
+}
+renderReading();
+</script>
+</body>
+</html>
